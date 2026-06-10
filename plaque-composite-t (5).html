@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>IPC - Plaque composite - T embouti</title>
+<style>
+  :root {
+    --bg-1: #e9e6df;
+    --bg-2: #d6d2c8;
+    --ink: #3a3630;
+    --ink-dim: #8a8479;
+    --nfc: #2f7d5b;
+    --nfc-soft: #4ea87e;
+    --line: rgba(80, 74, 64, 0.10);
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    background: radial-gradient(circle at 50% 40%, var(--bg-1) 0%, var(--bg-2) 80%);
+    color: var(--ink);
+    font-family: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+    overflow: hidden; position: relative;
+  }
+  .grid-floor {
+    position: fixed; inset: 0; z-index: 0; opacity: 0.5;
+    background-image:
+      linear-gradient(var(--line) 1px, transparent 1px),
+      linear-gradient(90deg, var(--line) 1px, transparent 1px);
+    background-size: 48px 48px;
+    -webkit-mask-image: radial-gradient(circle at 50% 50%, black 0%, transparent 70%);
+    mask-image: radial-gradient(circle at 50% 50%, black 0%, transparent 70%);
+  }
+  .stage {
+    position: relative; z-index: 10; height: 100vh; height: 100dvh;
+    display: grid; grid-template-rows: auto 1fr auto;
+    padding: 28px clamp(20px, 4vw, 60px); pointer-events: none;
+  }
+  header { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 16px; }
+  .eyebrow {
+    font-size: 11px; letter-spacing: 0.3em; text-transform: uppercase;
+    color: var(--nfc); display: flex; align-items: center; gap: 10px;
+  }
+  .eyebrow .dot {
+    width: 7px; height: 7px; border-radius: 50%;
+    background: var(--nfc); box-shadow: 0 0 8px var(--nfc-soft);
+    animation: blink 1.8s steps(1) infinite;
+  }
+  @keyframes blink { 50% { opacity: 0.3; } }
+  h1 {
+    font-weight: 600; font-size: clamp(18px, 2.4vw, 26px);
+    letter-spacing: 0.03em; margin-top: 6px; color: var(--ink);
+  }
+  h1 span { color: var(--nfc); }
+  #canvas-wrap { position: absolute; inset: 0; z-index: 5; }
+  footer {
+    display: flex; justify-content: space-between; align-items: flex-end;
+    flex-wrap: wrap; gap: 16px; font-size: 11px; color: var(--ink-dim); letter-spacing: 0.1em;
+  }
+  .readout { display: flex; gap: 28px; }
+  .readout div b { display: block; color: var(--ink); font-size: 14px; font-weight: 600; margin-bottom: 2px; }
+  .status {
+    color: var(--nfc); border: 1px solid rgba(47,125,91,0.35);
+    padding: 7px 14px; border-radius: 2px; background: rgba(47,125,91,0.06);
+  }
+  #nfc-label {
+    position: absolute; z-index: 20; pointer-events: none;
+    font-size: 11px; letter-spacing: 0.08em; color: var(--nfc);
+    white-space: nowrap; transform: translate(0, -50%);
+    transition: opacity 0.25s; opacity: 0;
+  }
+  #nfc-label .lead { color: var(--ink); font-weight: 700; }
+  #nfc-label small { display: block; color: var(--ink-dim); letter-spacing: 0.05em; margin-top: 3px; }
+  #nfc-label::before {
+    content: ""; position: absolute; left: -34px; top: 7px;
+    width: 30px; height: 1px; background: var(--nfc); box-shadow: 0 0 5px var(--nfc-soft);
+  }
+  .disclaimer {
+    position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%);
+    z-index: 15; font-size: 10px; letter-spacing: 0.16em; color: var(--ink-dim);
+    text-transform: uppercase; pointer-events: none; opacity: 0.7;
+  }
+  @media (max-width: 600px) {
+    .stage { padding: 14px 14px 40px; }
+    h1 { font-size: 15px; line-height: 1.3; }
+    .eyebrow { font-size: 10px; letter-spacing: 0.2em; }
+    .specs { font-size: 10px; }
+    footer {
+      flex-direction: column; align-items: flex-start; gap: 10px;
+    }
+    .readout {
+      display: flex; flex-wrap: wrap; gap: 10px 18px; width: 100%;
+    }
+    .readout div { font-size: 10px; min-width: 70px; }
+    .readout div b { font-size: 12px; }
+    .status { font-size: 9px; padding: 5px 9px; letter-spacing: 0.06em; }
+    .disclaimer { font-size: 9px; bottom: 8px; letter-spacing: 0.1em; }
+    #nfc-label {
+      font-size: 10px; white-space: normal; max-width: 60vw;
+    }
+    #nfc-label small { white-space: normal; }
+    #nfc-label::before { display: none; }
+  }
+</style>
+</head>
+<body>
+  <div class="grid-floor"></div>
+  <div id="canvas-wrap"></div>
+  <div id="nfc-label">
+    PATCH NFC &middot; <span class="lead">&#8960; 2 cm</span>
+    <small>face arri&egrave;re &middot; coin sup. droit &middot; 20 &times; 20 mm &middot; sous le 1<sup>er</sup> pli de renfort</small>
+  </div>
+
+  <div class="stage">
+    <header>
+      <div>
+        <div class="eyebrow"><span class="dot"></span>Information patch NFC</div>
+        <h1>IPC - Plaque composite - Copa4Copa</h1>
+      </div>
+    </header>
+    <div></div>
+    <footer>
+      <div class="readout">
+        <div><b>900</b>mm c&ocirc;t&eacute;</div>
+        <div><b>2,5</b>mm &eacute;p.</div>
+        <div><b>&Eacute;poxy/Chanvre</b>Matrice/Renfort</div>
+        <div><b>10/06/2026</b>fabrication</div>
+      </div>
+      <div class="status">&#9679; PATCH NFC &middot; FACE ARRI&Egrave;RE</div>
+    </footer>
+  </div>
+
+  <div class="disclaimer">Propri&eacute;t&eacute; intellectuelle IPC</div>
+
+  <script type="importmap">
+  { "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"
+  }}
+  </script>
+
+  <script type="module">
+    import * as THREE from "three";
+
+    const wrap = document.getElementById("canvas-wrap");
+    const label = document.getElementById("nfc-label");
+
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(40, innerWidth/innerHeight, 0.1, 5000);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer.setSize(innerWidth, innerHeight);
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    wrap.appendChild(renderer.domElement);
+
+    const NFC = 0x2f7d5b;
+    const pivot = new THREE.Group();   // spins
+    scene.add(pivot);
+
+    // soft neutral studio lighting (no ground shadow)
+    scene.add(new THREE.AmbientLight(0xffffff, 0.9));
+    const key = new THREE.DirectionalLight(0xfff6e8, 1.4); key.position.set(4, 7, 5); scene.add(key);
+    const fill = new THREE.DirectionalLight(0xdfe6ee, 0.6); fill.position.set(-5, 3, -4); scene.add(fill);
+    const rim = new THREE.DirectionalLight(0xffffff, 0.45); rim.position.set(0, -3, -6); scene.add(rim);
+
+    const patchGroup = new THREE.Group();
+    const patchWorld = new THREE.Vector3();
+    let plateNormalLocal = new THREE.Vector3(0,1,0);
+
+    // ---- Procedural plate: 900x900 mm, 2.5 mm thick, with an upright embossed "T" ----
+    const NFC_C = NFC;
+    const U = 0.01;                 // 1 mm = 0.01 units  -> 900mm = 9 units
+    const SIDE = 900 * U;           // 9.0
+    const HALF = SIDE / 2;
+    const THICK = 2.5 * U;          // 0.025
+    const EMBOSS = 110 * U;         // accentuated emboss depth ~110mm for strong relief
+
+    // "T" footprint (in mm, origin at plate center, +y up on the plate)
+    // Bar across the top; leg down the middle. Tuned to look like the reference glyph.
+    const barW = 470, barH = 120;   // horizontal bar (width x height) in mm
+    const barTopY = 300;            // top of the bar from center (mm)
+    const legW = 120;               // vertical leg width (mm)
+    const legBottomY = -330;        // bottom of the leg (mm)
+    const SH = 55;                  // shoulder/fillet softness (mm) -> "repart droit" transition
+
+    const barBotY = barTopY - barH;
+
+    // signed inside test for the T (mm coords)
+    function insideT(x, y) {
+      const inBar = (y <= barTopY && y >= barBotY && Math.abs(x) <= barW/2);
+      const inLeg = (Math.abs(x) <= legW/2 && y <= barTopY && y >= legBottomY);
+      return inBar || inLeg;
+    }
+
+    // smooth 0..1 mask via supersampling the inside test (gives rounded shoulders)
+    function teeMask(xMM, yMM) {
+      let acc = 0, n = 0;
+      for (let dx = -2; dx <= 2; dx++) {
+        for (let dy = -2; dy <= 2; dy++) {
+          acc += insideT(xMM + dx*(SH/2), yMM + dy*(SH/2)) ? 1 : 0;
+          n++;
+        }
+      }
+      const m = acc / n;
+      return m*m*(3 - 2*m);          // smoothstep
+    }
+
+    function depthAt(xU, yU) {        // inputs in units; returns downward depth in units
+      return teeMask(xU/U, yU/U) * EMBOSS;
+    }
+
+    const part = new THREE.Group();
+
+    // top skin: displaced grid
+    const SEG = 260;
+    const topGeo = new THREE.PlaneGeometry(SIDE, SIDE, SEG, SEG);
+    topGeo.rotateX(-Math.PI/2);      // flat: X right, Z toward viewer, Y up(normal)
+    {
+      const p = topGeo.attributes.position;
+      for (let k = 0; k < p.count; k++) {
+        const x = p.getX(k);
+        const yPlane = -p.getZ(k);    // plane's local up -> -Z after rotateX
+        p.setY(k, -depthAt(x, yPlane));
+      }
+      topGeo.computeVertexNormals();
+    }
+    const composite = new THREE.MeshStandardMaterial({
+      color: 0xcabfa6, roughness: 0.9, metalness: 0.03, side: THREE.DoubleSide
+    });
+    part.add(new THREE.Mesh(topGeo, composite));
+
+    // bottom skin: same surface pushed down by THICK (keeps constant wall thickness)
+    const botGeo = topGeo.clone();
+    {
+      const p = botGeo.attributes.position;
+      for (let k = 0; k < p.count; k++) p.setY(k, p.getY(k) - THICK);
+      botGeo.computeVertexNormals();
+    }
+    const botMat = new THREE.MeshStandardMaterial({
+      color: 0xb8af9a, roughness: 0.95, metalness: 0.03, side: THREE.DoubleSide
+    });
+    part.add(new THREE.Mesh(botGeo, botMat));
+
+    // four perimeter walls connecting top & bottom edges (they are flat at the border)
+    const edgeMat = new THREE.MeshStandardMaterial({
+      color: 0xada48f, roughness: 0.95, metalness: 0.03, side: THREE.DoubleSide
+    });
+    const wallLR = new THREE.PlaneGeometry(SIDE, THICK);
+    [-1, 1].forEach(sgn => {
+      const a = new THREE.Mesh(wallLR, edgeMat);     // front/back walls (constant Z)
+      a.position.set(0, -THICK/2, sgn*HALF);
+      if (sgn < 0) a.rotation.y = Math.PI;
+      part.add(a);
+      const b = new THREE.Mesh(wallLR, edgeMat);     // left/right walls (constant X)
+      b.rotation.y = sgn*Math.PI/2;
+      b.position.set(sgn*HALF, -THICK/2, 0);
+      part.add(b);
+    });
+
+    // faint outline of the T on the surface for legibility
+    (function teeOutline(){
+      const pts = [];
+      const corners = [
+        [-barW/2, barTopY], [barW/2, barTopY], [barW/2, barBotY],
+        [legW/2, barBotY], [legW/2, legBottomY], [-legW/2, legBottomY],
+        [-legW/2, barBotY], [-barW/2, barBotY], [-barW/2, barTopY]
+      ];
+      for (const [xm, ym] of corners) {
+        const x = xm*U, yU = ym*U;
+        pts.push(new THREE.Vector3(x, -depthAt(x, yU) + 0.004, -yU));
+      }
+      part.add(new THREE.Line(
+        new THREE.BufferGeometry().setFromPoints(pts),
+        new THREE.LineBasicMaterial({ color: 0x6f6856, transparent: true, opacity: 0.3 })
+      ));
+    })();
+
+    // stand the plate upright, facing the camera: surface normal -> +Z, T-up -> +Y.
+    // Spinning pivot.rotation.y then keeps the T straight while it turns face/edge/back.
+    const holder = new THREE.Group();
+    holder.add(part);
+    holder.rotation.x = Math.PI/2;   // surface faces camera, T upright
+    pivot.add(holder);
+
+    // ---- NFC patch: BACK surface, opposite side of the T (right in width), 20mm margins ----
+    const margin = 20, patchRmm = 10;          // mm
+    const cxMM =  SIDE/2/U - margin - patchRmm; // RIGHT edge (other side of the T)
+    const cyMM =  SIDE/2/U - margin - patchRmm; // from top edge
+    const cx = cxMM * U, cyU = cyMM * U;
+    // back skin sits THICK below the displaced top surface; patch faces -Y (downward/back)
+    const surfY = -depthAt(cx, cyU) - THICK - 0.5*U;
+    patchGroup.position.set(cx, surfY, -cyU);
+    patchGroup.rotation.x = Math.PI/2;         // lie flat on the BACK face (normal -Y)
+    plateNormalLocal = new THREE.Vector3(0,-1,0);
+    part.add(patchGroup);
+
+    const patchR = patchRmm * U;
+    patchGroup.add(new THREE.Mesh(
+      new THREE.CircleGeometry(patchR, 40),
+      new THREE.MeshBasicMaterial({ color: NFC_C, transparent: true, opacity: 0.32, side: THREE.DoubleSide })
+    ));
+    patchGroup.add(new THREE.Mesh(
+      new THREE.RingGeometry(patchR*0.9, patchR, 40),
+      new THREE.MeshBasicMaterial({ color: NFC_C, side: THREE.DoubleSide })
+    ));
+    const halo = new THREE.Mesh(
+      new THREE.RingGeometry(patchR*1.15, patchR*1.32, 40),
+      new THREE.MeshBasicMaterial({ color: NFC_C, transparent: true, opacity: 0.5, side: THREE.DoubleSide })
+    );
+    patchGroup.add(halo);
+    patchGroup.userData.halo = halo;
+
+    // Responsive framing: fit the plate to the viewport with margin, accounting for
+    // portrait (narrow) screens so it never overflows or gets clipped on phones.
+    const PLATE_EXTENT = SIDE;          // ~9 units (900mm)
+    const FIT_MARGIN = 1.7;             // >1 => more empty space around the model (smaller look)
+    function frameCamera(){
+      const aspect = innerWidth / innerHeight;
+      camera.aspect = aspect;
+      const vFOV = THREE.MathUtils.degToRad(camera.fov);
+      // distance needed to fit height, and to fit width (height-FOV / aspect)
+      const distH = (PLATE_EXTENT * FIT_MARGIN) / (2 * Math.tan(vFOV / 2));
+      const distW = (PLATE_EXTENT * FIT_MARGIN) / (2 * Math.tan(vFOV / 2) * aspect);
+      const dist = Math.max(distH, distW);
+      camera.position.set(0, 0, dist);
+      camera.lookAt(0, 0, 0);
+      camera.updateProjectionMatrix();
+    }
+    frameCamera();
+
+    const clock = new THREE.Clock();
+    function tick(){
+      const t = clock.getElapsedTime();
+      pivot.rotation.y += 0.006;   // steady left-right spin, no manual control
+
+      const halo = patchGroup.userData.halo;
+      if (halo) {
+        const p = 0.5 + 0.5*Math.sin(t*2.2);
+        halo.scale.setScalar(1 + p*0.22);
+        halo.material.opacity = 0.5*(1-p);
+      }
+
+      if (patchGroup.parent) {
+        patchGroup.getWorldPosition(patchWorld);
+        const proj = patchWorld.clone().project(camera);
+        const nrm = plateNormalLocal.clone().transformDirection(patchGroup.parent.matrixWorld);
+        const toCam = camera.position.clone().sub(patchWorld).normalize();
+        const facing = nrm.dot(toCam);
+        const sx = (proj.x*0.5+0.5)*innerWidth;
+        const sy = (-proj.y*0.5+0.5)*innerHeight;
+        if (facing > 0.05 && proj.z < 1) {
+          label.style.opacity = Math.min(1, facing*1.6+0.2);
+          // keep the label inside the viewport (important on narrow phone screens)
+          const lw = label.offsetWidth || 180;
+          let lx = sx + 38;
+          if (lx + lw > innerWidth - 10) lx = sx - 38 - lw;   // flip to the left side
+          lx = Math.max(10, Math.min(lx, innerWidth - lw - 10));
+          const ly = Math.max(40, Math.min(sy, innerHeight - 60));
+          label.style.left = lx + "px";
+          label.style.top = ly + "px";
+        } else {
+          label.style.opacity = 0;
+        }
+      }
+
+      renderer.render(scene, camera);
+      requestAnimationFrame(tick);
+    }
+    tick();
+
+    addEventListener("resize", ()=>{
+      renderer.setSize(innerWidth, innerHeight);
+      renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+      frameCamera();
+    });
+  </script>
+</body>
+</html>
